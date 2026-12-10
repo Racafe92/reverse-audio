@@ -79,6 +79,8 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .r{background:var(--red);color:#fff}
 label.btn{font:600 16px Rubik;min-height:52px;padding:0 20px;border-radius:14px;display:inline-flex;align-items:center;cursor:pointer;background:transparent;color:var(--ink);border:2px dashed var(--line)}
 label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.hid{-webkit-text-security:disc;text-security:disc}
+#eye{flex:none;min-width:96px}
 .guess{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 .guess input,.secret input{font:16px Rubik;min-height:52px;flex:1 1 220px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .secret{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
@@ -99,7 +101,7 @@ footer{padding:0 max(5vw,16px) 40px}
   <div>
    <h2>Graba la frase original</h2>
    <p>Jugador 1: di una frase corta (3–6 palabras funciona mejor). Que el otro no la oiga.</p>
-   <div class="secret"><input id="secretTxt" placeholder="Frase secreta (opcional)" autocomplete="off"></div>
+   <div class="secret"><input id="secretTxt" class="hid" placeholder="Frase secreta (opcional)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button type="button" class="g" id="eye" aria-pressed="false">Ver</button></div>
    <div class="acts">
     <button class="r" data-rec="A">● Grabar</button>
     <label class="btn">Subir audio<input type="file" accept="audio/*" data-file="A"></label>
@@ -211,6 +213,8 @@ $$('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play,
 $('#spd').addEventListener('input',e=>{$('#spdV').textContent=(+e.target.value).toFixed(2).replace(/\.?0+$/,'')+'×';if(src)src.playbackRate.value=+e.target.value});
 
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zñ0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+$('#eye').addEventListener('click',()=>{const i=$('#secretTxt'),h=i.classList.toggle('hid');$('#eye').textContent=h?'Ver':'Ocultar';$('#eye').setAttribute('aria-pressed',String(!h))});
+$('#secretTxt').addEventListener('blur',()=>{$('#secretTxt').classList.add('hid');$('#eye').textContent='Ver';$('#eye').setAttribute('aria-pressed','false')});
 $('#revealBtn').addEventListener('click',()=>{
  const r=$('#reveal');r.innerHTML='';const secret=$('#secretTxt').value.trim(),guess=$('#guessTxt').value.trim();
  const t=document.createElement('b');t.textContent=secret?`«${secret}»`:'Escucha la frase original';r.append(t);
@@ -219,7 +223,7 @@ $('#revealBtn').addEventListener('click',()=>{
  r.classList.add('on');mark(4,true);$('#tapeTitle').textContent='¡Desvelado!';});
 
 $('#nextBtn').addEventListener('click',()=>{stop();buf.A=buf.B=null;current=null;draw(null);round++;swap=!swap;
- ['#secretTxt','#guessTxt'].forEach(s=>$(s).value='');$('#reveal').classList.remove('on');
+ ['#secretTxt','#guessTxt'].forEach(s=>$(s).value='');$('#secretTxt').classList.add('hid');$('#eye').textContent='Ver';$('#reveal').classList.remove('on');
  [1,2,3,4].forEach(n=>{const s=$('#s'+n);s.classList.remove('done');s.classList.toggle('off',n>1);s.querySelectorAll('button,input').forEach(x=>x.disabled=n>1)});
  $('#s4 #nextBtn').disabled=false;
  $('[data-rec="A"]').textContent='● Grabar';$('[data-rec="B"]').textContent='● Grabar imitación';
