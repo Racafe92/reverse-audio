@@ -55,7 +55,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
   <div class="window"><div class="reel"></div><div class="fig"><canvas id="wave"></canvas></div><div class="reel"></div></div>
   <div class="status"><span class="dot"></span><span id="statusTxt">Listo para grabar</span></div>
  </div>
- <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+ <div class="dots" id="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
 </header>
 
 <style>
@@ -142,7 +142,7 @@ label.btn input{position:absolute;opacity:0;width:1px;height:1px}
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const buf={A:null,B:null};
-let ctx=null,src=null,recorder=null,stream=null,current=null,step=1;
+let ctx=null,src=null,recorder=null,stream=null,current=null,step=1,recKey=null,micFail=false;
 const recLabel={A:['● Grabar','● Repetir grabación'],B:['● Grabar imitación','● Repetir imitación']};
 
 const getCtx=()=>{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C()}if(ctx.state==='suspended')ctx.resume();return ctx};
@@ -157,7 +157,8 @@ const ro=new ResizeObserver(()=>draw(current));ro.observe(wave);
 
 function reversed(b){const out=getCtx().createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice();d.reverse();out.getChannelData(c).set(d)}return out}
 function stop(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}}
-function stopRec(){if(recorder&&recorder.state==='recording'){recorder.onstop=null;recorder.stop()}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recorder=null}
+function lockNext(on){$('#next1').disabled=on||!buf.A;$('#next2').disabled=on||!buf.B}
+function stopRec(){if(recorder&&recorder.state==='recording'){recorder.onstop=null;recorder.stop()}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recorder=null;if(recKey){document.querySelector(`[data-rec="${recKey}"]`).textContent=recLabel[recKey][buf[recKey]?1:0];recKey=null}lockNext(false)}
 
 function play(key,rev){const b=buf[key];if(!b)return;stop();const c=getCtx();const ab=rev?reversed(b):b;current=ab;draw(ab);
  src=c.createBufferSource();src.buffer=ab;src.connect(c.destination);src.onended=()=>{setStatus('Pausa');src=null};src.start();
@@ -180,19 +181,19 @@ async function rec(key,btn){
   stream=await navigator.mediaDevices.getUserMedia({audio:true});
   const chunks=[];recorder=new MediaRecorder(stream);
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  recorder.onstop=()=>{const type=recorder.mimeType||'audio/webm';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recorder=null;load(key,new Blob(chunks,{type}))};
-  recorder.start();btn.textContent='■ Parar';setStatus('Grabando… pulsa Parar al terminar','rec spin');
- }catch(e){document.querySelector(`[data-help="${key}"]`).classList.add('on');setStatus('Micro no disponible')}}
+  recorder.onstop=()=>{const type=recorder.mimeType||'audio/webm';if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}recorder=null;recKey=null;btn.textContent=recLabel[key][buf[key]?1:0];lockNext(false);load(key,new Blob(chunks,{type}))};
+  recorder.start();recKey=key;lockNext(true);btn.textContent='■ Parar';setStatus('Grabando… pulsa Parar al terminar','rec spin');
+ }catch(e){micFail=true;stopRec();document.querySelector(`[data-help="${key}"]`).classList.add('on');setStatus('Micro no disponible')}}
 
 function go(n){stop();stopRec();step=n;$$('.screen').forEach((s,i)=>s.classList.toggle('on',i===n-1));
  $$('#dots i').forEach((d,i)=>{d.className=i+1<n?'done':i+1===n?'on':''});
- current=n===1?buf.A:n===2?null:n===3?null:null;draw(current);
+ current=n===1?buf.A:null;draw(current);
  setStatus(n===1?(buf.A?'Frase grabada':'Listo para grabar'):n===2?'Escucha y graba tu imitación':n===3?'Escucha tu imitación al revés':'¡Desvelado!');
  window.scrollTo(0,0)}
 
 function hideSecret(){$('#secretTxt').classList.add('hid');$('#eye').textContent='Ver';$('#eye').setAttribute('aria-pressed','false')}
-function clearB(){buf.B=null;$('[data-rec="B"]').textContent=recLabel.B[0];$('#next2').disabled=true;$('[data-help="B"]').classList.remove('on')}
-function resetAll(){buf.A=null;clearB();$('[data-rec="A"]').textContent=recLabel.A[0];$('#next1').disabled=true;$('[data-help="A"]').classList.remove('on');
+function clearB(){buf.B=null;$('[data-rec="B"]').textContent=recLabel.B[0];$('#next2').disabled=true;$('[data-help="B"]').classList.toggle('on',micFail)}
+function resetAll(){buf.A=null;clearB();$('[data-rec="A"]').textContent=recLabel.A[0];$('#next1').disabled=true;$('[data-help="A"]').classList.toggle('on',micFail);
  $('#secretTxt').value='';$('#guessTxt').value='';hideSecret();go(1)}
 
 $$('[data-rec]').forEach(b=>b.addEventListener('click',()=>rec(b.dataset.rec,b)));
@@ -200,7 +201,7 @@ $$('[data-file]').forEach(i=>i.addEventListener('change',()=>{const f=i.files&&i
 $$('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play,b.dataset.rev==='1')));
 $('#eye').addEventListener('click',()=>{const h=$('#secretTxt').classList.toggle('hid');$('#eye').textContent=h?'Ver':'Ocultar';$('#eye').setAttribute('aria-pressed',String(!h))});
 $('#secretTxt').addEventListener('blur',hideSecret);
-$('#next1').addEventListener('click',()=>{if(buf.A){hideSecret();go(2)}});
+$('#next1').addEventListener('click',()=>{if(buf.A){hideSecret();$('[data-help="B"]').classList.toggle('on',micFail);go(2)}});
 $('#next2').addEventListener('click',()=>{if(buf.B)go(3)});
 $('#redo').addEventListener('click',()=>{clearB();go(2)});
 $('#revealBtn').addEventListener('click',()=>{const s=$('#secretTxt').value.trim(),g=$('#guessTxt').value.trim();
