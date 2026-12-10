@@ -90,6 +90,7 @@ label.btn input{position:absolute;opacity:0;width:1px;height:1px}
 .speed{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--soft)}
 .speed input{accent-color:var(--or);width:160px}
 footer{padding:0 max(5vw,16px) 40px}
+@media(max-width:600px){.step{grid-template-columns:1fr;gap:10px;padding:16px}.num{width:40px;height:40px;font-size:18px}.acts>*{flex:1 1 100%}}
 </style>
 <main class="steps"><div class="wrap">
 
@@ -98,7 +99,7 @@ footer{padding:0 max(5vw,16px) 40px}
   <div>
    <h2>Graba la frase original</h2>
    <p>Jugador 1: di una frase corta (3–6 palabras funciona mejor). Que el otro no la oiga.</p>
-   <div class="secret"><input id="secretTxt" placeholder="Escribe la frase para comprobarla al final (opcional)" autocomplete="off"></div>
+   <div class="secret"><input id="secretTxt" placeholder="Frase secreta (opcional)" autocomplete="off"></div>
    <div class="acts">
     <button class="r" data-rec="A">● Grabar</button>
     <label class="btn">Subir audio<input type="file" accept="audio/*" data-file="A"></label>
