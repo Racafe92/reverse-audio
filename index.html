@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reverse Audio</title>
+<meta name="claude:search" content="Juego de fiesta Reverse Audio: una persona graba una frase, se escucha al revés, otra persona imita ese sonido invertido y al dar la vuelta a su grabación hay que adivinar la frase original. Estética de casete retro con bobinas que giran y forma de onda. También conocido como juego del audio al revés o reverse singing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fiesta, juguetón, una cinta de casete que se rebobina
+   IDEA: un casete de cinta con su etiqueta escrita a mano
+   PICTURE: casete grande con bobinas que giran hacia atrás y onda del audio
+   COLOUR and TYPE: mandarina dominante, ciruela profunda, acento cian; Bungee + Rubik
+   LAYOUT: una columna: casete, pasos numerados en tarjetas grandes, botones de 56px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0f2b);--ink:light-dark(#22122f,#fbeef6);--soft:light-dark(#6d5a78,#c8b5d4);--card:light-dark(#fff4ec,#2a1a3e);--line:light-dark(#f1d6c4,#3d2a55);--or:#ff7a2f;--plum:#3a1d5c;--cy:#16c7b7;--red:#ef3e5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Bungee,Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button{font:600 16px Rubik,sans-serif;min-height:52px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;justify-content:center}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--cy);outline-offset:3px}
+button:disabled{opacity:.4;cursor:not-allowed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--or);color:#22122f;padding:clamp(22px,4vw,44px) max(5vw,16px) clamp(28px,5vw,56px)}
+.wrap{max-width:760px;margin:0 auto}
+.top h1{font-size:clamp(34px,8vw,52px)}
+.top p{margin:8px 0 18px;font-size:17px;max-width:56ch}
+.tape{position:relative;background:var(--plum);border-radius:22px;padding:18px;box-shadow:0 14px 0 -4px rgba(0,0,0,.18)}
+.label{background:#fff4ec;border-radius:10px;padding:10px 14px 14px;color:#22122f}
+.label .row{display:flex;justify-content:space-between;gap:8px;font:600 13px Rubik;color:#7a5b4a}
+.label b{font-family:Bungee;font-weight:400;font-size:clamp(18px,4.5vw,24px);display:block;margin:2px 0 8px;color:var(--plum)}
+.window{background:#22122f;border-radius:40px;height:84px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;position:relative}
+.reel{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,#fff4ec 0 18%,#22122f 19% 30%,#fff4ec 31% 100%);position:relative;flex:none}
+.reel::before,.reel::after{content:"";position:absolute;inset:6px;border:6px dashed var(--plum);border-radius:50%}
+.reel::after{inset:22px;border:4px dotted var(--or)}
+.spin .reel{animation:rot 1.2s linear infinite}.spin.rev .reel{animation-direction:reverse}
+@keyframes rot{to{transform:rotate(360deg)}}
+.fig{position:relative;flex:1;height:56px;margin:0 12px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.status{margin-top:12px;color:#fbeef6;font-weight:600;display:flex;align-items:center;gap:10px;min-height:24px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--soft);flex:none}
+.rec .dot{background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+</style>
+<header class="top">
+ <div class="wrap">
+  <h1>Reverse Audio</h1>
+  <p>Grabas una frase, la escuchas al revés, otra persona imita ese galimatías y, al darle la vuelta, hay que adivinar qué se dijo.</p>
+  <div class="tape" id="tape">
+   <div class="label">
+    <div class="row"><span id="side">Cara A · Ronda 1</span><span id="who">Jugador 1</span></div>
+    <b id="tapeTitle">Graba tu frase secreta</b>
+    <div class="window">
+     <div class="reel"></div>
+     <div class="fig"><canvas id="wave"></canvas></div>
+     <div class="reel"></div>
+    </div>
+   </div>
+   <div class="status" id="status"><span class="dot"></span><span id="statusTxt">Listo para grabar</span></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.steps{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.step{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;transition:opacity .2s}
+.step.off{opacity:.45}
+.num{width:52px;height:52px;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;font:400 22px Bungee}
+.step.done .num{background:var(--cy)}
+.step h2{font-size:clamp(19px,4vw,24px);margin-bottom:4px}
+.step p{margin:0 0 14px;color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.p{background:var(--or);color:#22122f}.s{background:var(--plum);color:#fff}.g{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.r{background:var(--red);color:#fff}
+label.btn{font:600 16px Rubik;min-height:52px;padding:0 20px;border-radius:14px;display:inline-flex;align-items:center;cursor:pointer;background:transparent;color:var(--ink);border:2px dashed var(--line)}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.guess{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.guess input,.secret input{font:16px Rubik;min-height:52px;flex:1 1 220px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.secret{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.reveal{display:none;margin-top:14px;padding:14px;border-radius:14px;background:var(--plum);color:#fff}
+.reveal.on{display:block}
+.reveal b{font-family:Bungee;font-weight:400;font-size:20px;display:block}
+.note{font-size:14px;color:var(--soft);margin:6px 0 0}
+.help{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--plum);color:#fff;font-size:15px}
+.speed{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14px;color:var(--soft)}
+.speed input{accent-color:var(--or);width:160px}
+footer{padding:0 max(5vw,16px) 40px}
+</style>
+<main class="steps"><div class="wrap">
+
+ <section class="step" id="s1">
+  <div class="num">1</div>
+  <div>
+   <h2>Graba la frase original</h2>
+   <p>Jugador 1: di una frase corta (3–6 palabras funciona mejor). Que el otro no la oiga.</p>
+   <div class="secret"><input id="secretTxt" placeholder="Escribe la frase para comprobarla al final (opcional)" autocomplete="off"></div>
+   <div class="acts">
+    <button class="r" data-rec="A">● Grabar</button>
+    <label class="btn">Subir audio<input type="file" accept="audio/*" data-file="A"></label>
+   </div>
+  </div>
+ </section>
+
+ <section class="step off" id="s2">
+  <div class="num">2</div>
+  <div>
+   <h2>Escúchala al revés</h2>
+   <p>Ahora Jugador 2 escucha el audio invertido. Puede repetirlo todas las veces que quiera.</p>
+   <div class="acts">
+    <button class="p" data-play="A" data-rev="1" disabled>◀◀ Reproducir al revés</button>
+   </div>
+  </div>
+ </section>
+
+ <section class="step off" id="s3">
+  <div class="num">3</div>
+  <div>
+   <h2>Imita el sonido invertido</h2>
+   <p>Jugador 2: graba tu imitación del galimatías, lo más fiel posible: ritmo, entonación y sonidos.</p>
+   <div class="acts">
+    <button class="r" data-rec="B" disabled>● Grabar imitación</button>
+    <label class="btn">Subir audio<input type="file" accept="audio/*" data-file="B" disabled></label>
+    <button class="g" data-play="B" data-rev="0" disabled>▶ Oír mi imitación</button>
+   </div>
+  </div>
+ </section>
+
+ <section class="step off" id="s4">
+  <div class="num">4</div>
+  <div>
+   <h2>Dale la vuelta y adivina</h2>
+   <p>Se invierte tu imitación… y debería parecerse a la frase original.</p>
+   <div class="acts" style="margin-bottom:12px">
+    <button class="p" data-play="B" data-rev="1" disabled>◀◀ Reproducir imitación al revés</button>
+   </div>
+   <div class="guess"><input id="guessTxt" placeholder="¿Qué crees que dijo?" autocomplete="off"></div>
+   <div class="acts">
+    <button class="s" id="revealBtn" disabled>Revelar la original</button>
+    <button class="g" id="nextBtn">Nueva ronda</button>
+   </div>
+   <div class="reveal" id="reveal"></div>
+  </div>
+ </section>
+
+ <div class="speed"><label for="spd">Velocidad</label><input type="range" id="spd" min="0.6" max="1.4" step="0.05" value="1"><span id="spdV">1×</span></div>
+ <p class="note" id="micNote"></p>
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const buf={A:null,B:null};
+let ctx=null, src=null, recorder=null, recKey=null, chunks=[], round=1, swap=false, current=null;
+
+const getCtx=()=>{if(!ctx){const C=window.AudioContext||window.webkitAudioContext;ctx=new C()}if(ctx.state==='suspended')ctx.resume();return ctx};
+const setStatus=(t,cls)=>{$('#statusTxt').textContent=t;const tp=$('#tape');tp.classList.remove('rec','spin','rev');if(cls)cls.split(' ').forEach(c=>tp.classList.add(c))};
+const p1=()=>swap?'Jugador 2':'Jugador 1', p2=()=>swap?'Jugador 1':'Jugador 2';
+
+function reversed(b){const c=getCtx();const out=c.createBuffer(b.numberOfChannels,b.length,b.sampleRate);for(let ch=0;ch<b.numberOfChannels;ch++){const d=b.getChannelData(ch).slice();d.reverse();out.copyToChannel?out.copyToChannel(d,ch):out.getChannelData(ch).set(d)}return out}
+
+const wave=$('#wave');
+function draw(b){const W=wave.clientWidth,H=wave.clientHeight,dpr=devicePixelRatio||1;wave.width=W*dpr;wave.height=H*dpr;const g=wave.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+ if(!b){g.fillStyle='#3d2a55';g.fillRect(0,H/2-1,W,2);return}
+ const d=b.getChannelData(0),n=Math.max(20,Math.floor(W/4)),step=Math.floor(d.length/n);g.fillStyle='#ff7a2f';
+ for(let i=0;i<n;i++){let m=0;for(let j=0;j<step;j+=8){const v=Math.abs(d[i*step+j]||0);if(v>m)m=v}const h=Math.max(2,Math.min(1,m*1.6)*H);g.fillRect(i*(W/n),(H-h)/2,Math.max(1,W/n-1.5),h)}}
+const ro=new ResizeObserver(()=>draw(current));ro.observe(wave);
+
+function stop(){if(src){try{src.onended=null;src.stop()}catch(e){}src=null}}
+function play(key,rev){const b=buf[key];if(!b)return;stop();const c=getCtx();const ab=rev?reversed(b):b;current=ab;draw(ab);
+ src=c.createBufferSource();src.buffer=ab;src.playbackRate.value=+$('#spd').value;src.connect(c.destination);
+ src.onended=()=>{setStatus('Pausa. Puedes repetir.');src=null};src.start();
+ setStatus(rev?'Sonando al revés…':'Sonando…',rev?'spin rev':'spin');
+ if(key==='A'&&rev)unlock(3); if(key==='B'&&rev){$('#revealBtn').disabled=false;mark(4,false)}}
+
+async function load(key,blob){try{const c=getCtx();const ab=await blob.arrayBuffer();const b=await new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+ if(b.duration<0.3){setStatus('Grabación demasiado corta, inténtalo otra vez');return}
+ buf[key]=b;current=b;draw(b);
+ if(key==='A'){mark(1,true);unlock(2);setStatus(`Frase guardada (${b.duration.toFixed(1)} s). Pasa el móvil a ${p2()}.`);$('#tapeTitle').textContent='Frase original grabada';}
+ else{mark(3,true);unlock(4);$$('[data-play="B"]').forEach(x=>x.disabled=false);setStatus(`Imitación guardada (${b.duration.toFixed(1)} s)`);$('#tapeTitle').textContent='Imitación lista para invertir';}
+ }catch(e){setStatus('No se pudo leer ese audio. Prueba con otro formato.')}}
+
+function mark(n,done){$('#s'+n).classList.toggle('done',done)}
+function unlock(n){const s=$('#s'+n);s.classList.remove('off');s.querySelectorAll('button,input').forEach(x=>{if(x.id!=='revealBtn'&&!(x.dataset.play==='B'&&!buf.B))x.disabled=false})}
+
+async function startRec(key,btn){
+ if(recorder&&recorder.state==='recording'){recorder.stop();return}
+ stop();getCtx();
+ try{
+  if(!navigator.mediaDevices||!window.MediaRecorder)throw new Error('no');
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  chunks=[];recKey=key;recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());btn.textContent=key==='A'?'● Volver a grabar':'● Repetir imitación';load(key,new Blob(chunks,{type:recorder.mimeType||'audio/webm'}))};
+  recorder.start();btn.textContent='■ Parar';setStatus('Grabando… pulsa Parar al terminar','rec spin');
+ }catch(e){
+  let h=btn.closest('.acts').nextElementSibling;
+  if(!h||!h.classList.contains('help')){h=document.createElement('p');h.className='help';btn.closest('.acts').after(h)}
+  h.textContent='No hay acceso al micrófono. En iPhone: Ajustes → Apps → Safari → Micrófono → Preguntar o Permitir, y recarga la página. También puedes subir una nota de voz con «Subir audio» → «Seleccionar archivo».';
+  setStatus('Micro bloqueado');
+ }}
+
+$$('[data-rec]').forEach(b=>b.addEventListener('click',()=>startRec(b.dataset.rec,b)));
+$$('[data-file]').forEach(i=>i.addEventListener('change',()=>{const f=i.files&&i.files[0];if(f)load(i.dataset.file,f);i.value=''}));
+$$('[data-play]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.play,b.dataset.rev==='1')));
+$('#spd').addEventListener('input',e=>{$('#spdV').textContent=(+e.target.value).toFixed(2).replace(/\.?0+$/,'')+'×';if(src)src.playbackRate.value=+e.target.value});
+
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zñ0-9 ]/g,' ').split(/\s+/).filter(Boolean);
+$('#revealBtn').addEventListener('click',()=>{
+ const r=$('#reveal');r.innerHTML='';const secret=$('#secretTxt').value.trim(),guess=$('#guessTxt').value.trim();
+ const t=document.createElement('b');t.textContent=secret?`«${secret}»`:'Escucha la frase original';r.append(t);
+ if(secret&&guess){const a=norm(secret),g=new Set(norm(guess));const hit=a.filter(w=>g.has(w)).length;const p=document.createElement('div');p.textContent=`Has acertado ${hit} de ${a.length} palabras${hit===a.length?' — ¡perfecto!':''}`;r.append(p)}
+ const pb=document.createElement('button');pb.className='p';pb.style.marginTop='10px';pb.textContent='▶ Oír original';pb.onclick=()=>play('A',false);r.append(pb);
+ r.classList.add('on');mark(4,true);$('#tapeTitle').textContent='¡Desvelado!';});
+
+$('#nextBtn').addEventListener('click',()=>{stop();buf.A=buf.B=null;current=null;draw(null);round++;swap=!swap;
+ ['#secretTxt','#guessTxt'].forEach(s=>$(s).value='');$('#reveal').classList.remove('on');
+ [1,2,3,4].forEach(n=>{const s=$('#s'+n);s.classList.remove('done');s.classList.toggle('off',n>1);s.querySelectorAll('button,input').forEach(x=>x.disabled=n>1)});
+ $('#s4 #nextBtn').disabled=false;
+ $('[data-rec="A"]').textContent='● Grabar';$('[data-rec="B"]').textContent='● Grabar imitación';
+ $('#side').textContent=`Cara ${round%2?'A':'B'} · Ronda ${round}`;$('#who').textContent=p1();
+ $('#s1 p').textContent=`${p1()}: di una frase corta (3–6 palabras funciona mejor). Que el otro no la oiga.`;
+ $('#s2 p').textContent=`Ahora ${p2()} escucha el audio invertido. Puede repetirlo todas las veces que quiera.`;
+ $('#s3 p').textContent=`${p2()}: graba tu imitación del galimatías, lo más fiel posible: ritmo, entonación y sonidos.`;
+ $('#tapeTitle').textContent='Graba tu frase secreta';setStatus('Listo para grabar');window.scrollTo({top:0,behavior:'smooth'})});
+}
+</script>
+</body>
+</html>
